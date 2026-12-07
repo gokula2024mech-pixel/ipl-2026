@@ -1,87 +1,113 @@
-import { useState, useEffect, useRef } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowRight, Sparkles, X, Timer } from 'lucide-react'
-import { TAGLINE, SUB_TAGLINE, REGISTRATION_FORM_URL } from '../data/content'
-import { supabase } from '../supabaseClient'
-import { getEventState, formatTimelineDate } from '../utils/eventTimeline'
+import { useState, useEffect, useRef } from "react";
+import { motion } from "framer-motion";
+import { ArrowRight, Sparkles, X, Timer } from "lucide-react";
+import { TAGLINE, SUB_TAGLINE, REGISTRATION_FORM_URL } from "../data/content";
+import { supabase } from "../supabaseClient";
+import { getEventState, formatTimelineDate } from "../utils/eventTimeline";
 
 const STATS = [
-  '3 Phases',
-  '4 Weeks',
-  '3 Members/Team',
-  '10+ Innovation Domains',
-]
+  "3 Phases",
+  "4 Weeks",
+  "3 Members/Team",
+  "10+ Innovation Domains",
+];
 
 const formatDateTime = (dateStr) => {
-  if (!dateStr) return ''
-  const d = new Date(dateStr)
-  if (isNaN(d.getTime())) return ''
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  const pad = (n) => String(n).padStart(2, '0')
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "";
+  const months = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  const pad = (n) => String(n).padStart(2, "0");
 
-  const day = d.getDate()
-  const month = months[d.getMonth()]
-  const year = d.getFullYear()
-  let hours = d.getHours()
-  const minutes = pad(d.getMinutes())
-  const ampm = hours >= 12 ? 'PM' : 'AM'
-  hours = hours % 12
-  hours = hours ? hours : 12
+  const day = d.getDate();
+  const month = months[d.getMonth()];
+  const year = d.getFullYear();
+  let hours = d.getHours();
+  const minutes = pad(d.getMinutes());
+  const ampm = hours >= 12 ? "PM" : "AM";
+  hours = hours % 12;
+  hours = hours ? hours : 12;
 
-  return `${day} ${month} ${year}, ${hours}:${minutes} ${ampm}`
-}
+  return `${day} ${month} ${year}, ${hours}:${minutes} ${ampm}`;
+};
 
 function getStatusLabel(status) {
-  if (!status) return 'ACTIVE'
-  const s = String(status).toLowerCase()
-  if (s.includes('paused')) return 'PAUSED'
-  if (s.includes('active') || s.includes('open') || s === 'running') return 'ACTIVE'
-  if (s.includes('upcoming')) return 'UPCOMING'
-  if (s.includes('closed') || s.includes('completed') || s.includes('ended')) return 'COMPLETED'
-  if (s.includes('expired')) return 'EXPIRED'
-  return 'ACTIVE'
+  if (!status) return "ACTIVE";
+  const s = String(status).toLowerCase();
+  if (s.includes("paused")) return "PAUSED";
+  if (s.includes("active") || s.includes("open") || s === "running")
+    return "ACTIVE";
+  if (s.includes("upcoming")) return "UPCOMING";
+  if (s.includes("closed") || s.includes("completed") || s.includes("ended"))
+    return "COMPLETED";
+  if (s.includes("expired")) return "EXPIRED";
+  return "ACTIVE";
 }
 
 // Mapped status color
 function getStatusColor(status) {
-  if (!status) return 'text-emerald-400'
-  const s = String(status).toLowerCase()
-  if (s.includes('paused')) return 'text-amber-400'
-  if (s.includes('active') || s.includes('open') || s === 'running') return 'text-emerald-400'
-  if (s.includes('upcoming')) return 'text-blue-400'
-  return 'text-slate-400'
+  if (!status) return "text-emerald-400";
+  const s = String(status).toLowerCase();
+  if (s.includes("paused")) return "text-amber-400";
+  if (s.includes("active") || s.includes("open") || s === "running")
+    return "text-emerald-400";
+  if (s.includes("upcoming")) return "text-blue-400";
+  return "text-slate-400";
 }
 
 // Embedded Speedometer/Mechanical Timer Component
 // Mathematical gear path generator
 function getGearPath(cx, cy, rOut, rIn, teethCount, holeRadius) {
-  const points = []
-  const angleStep = (Math.PI * 2) / teethCount
+  const points = [];
+  const angleStep = (Math.PI * 2) / teethCount;
   for (let i = 0; i < teethCount; i++) {
-    const angle = i * angleStep
-    const a1 = angle
-    const a2 = angle + angleStep * 0.25
-    const a3 = angle + angleStep * 0.5
-    const a4 = angle + angleStep * 0.75
-    points.push(`${(cx + rIn * Math.cos(a1)).toFixed(2)},${(cy + rIn * Math.sin(a1)).toFixed(2)}`)
-    points.push(`${(cx + rOut * Math.cos(a2)).toFixed(2)},${(cy + rOut * Math.sin(a2)).toFixed(2)}`)
-    points.push(`${(cx + rOut * Math.cos(a3)).toFixed(2)},${(cy + rOut * Math.sin(a3)).toFixed(2)}`)
-    points.push(`${(cx + rIn * Math.cos(a4)).toFixed(2)},${(cy + rIn * Math.sin(a4)).toFixed(2)}`)
+    const angle = i * angleStep;
+    const a1 = angle;
+    const a2 = angle + angleStep * 0.25;
+    const a3 = angle + angleStep * 0.5;
+    const a4 = angle + angleStep * 0.75;
+    points.push(
+      `${(cx + rIn * Math.cos(a1)).toFixed(2)},${(cy + rIn * Math.sin(a1)).toFixed(2)}`,
+    );
+    points.push(
+      `${(cx + rOut * Math.cos(a2)).toFixed(2)},${(cy + rOut * Math.sin(a2)).toFixed(2)}`,
+    );
+    points.push(
+      `${(cx + rOut * Math.cos(a3)).toFixed(2)},${(cy + rOut * Math.sin(a3)).toFixed(2)}`,
+    );
+    points.push(
+      `${(cx + rIn * Math.cos(a4)).toFixed(2)},${(cy + rIn * Math.sin(a4)).toFixed(2)}`,
+    );
   }
-  const gearOutline = `M ${points.join(' L ')} Z`
-  const centerHole = `M ${cx} ${cy} m -${holeRadius} 0 a ${holeRadius} ${holeRadius} 0 1 0 ${holeRadius * 2} 0 a ${holeRadius} ${holeRadius} 0 1 0 -${holeRadius * 2} 0`
-  return `${gearOutline} ${centerHole}`
+  const gearOutline = `M ${points.join(" L ")} Z`;
+  const centerHole = `M ${cx} ${cy} m -${holeRadius} 0 a ${holeRadius} ${holeRadius} 0 1 0 ${holeRadius * 2} 0 a ${holeRadius} ${holeRadius} 0 1 0 -${holeRadius * 2} 0`;
+  return `${gearOutline} ${centerHole}`;
 }
 
 // 3-Gear Mechanical System Component
-function TimerGears({ className = 'text-accent/15', opacity = '0.08' }) {
+function TimerGears({ className = "text-accent/15", opacity = "0.08" }) {
   return (
     <svg
       viewBox="0 0 300 120"
       className={`absolute inset-0 w-full h-full pointer-events-none select-none overflow-hidden ${className}`}
       style={{ opacity }}
     >
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         @keyframes timer-gear-cw {
           from { transform: rotate(0deg); }
           to { transform: rotate(360deg); }
@@ -96,18 +122,34 @@ function TimerGears({ className = 'text-accent/15', opacity = '0.08' }) {
         @media (prefers-reduced-motion: reduce) {
           .t-gear-g1, .t-gear-g2, .t-gear-g3 { animation: none !important; }
         }
-      `}} />
-      <g className="t-gear-g1" style={{ transformOrigin: '150px 60px' }}>
-        <path d={getGearPath(150, 60, 50, 42, 18, 12)} fill="currentColor" fillRule="evenodd" />
+      `,
+        }}
+      />
+      <g className="t-gear-g1" style={{ transformOrigin: "150px 60px" }}>
+        <path
+          d={getGearPath(150, 60, 50, 42, 18, 12)}
+          fill="currentColor"
+          fillRule="evenodd"
+        />
       </g>
-      <g className="t-gear-g2" style={{ transformOrigin: '66px 60px' }}>
-        <path d={getGearPath(66, 60, 35, 28, 12, 8)} fill="currentColor" fillRule="evenodd" transform="rotate(10, 66, 60)" />
+      <g className="t-gear-g2" style={{ transformOrigin: "66px 60px" }}>
+        <path
+          d={getGearPath(66, 60, 35, 28, 12, 8)}
+          fill="currentColor"
+          fillRule="evenodd"
+          transform="rotate(10, 66, 60)"
+        />
       </g>
-      <g className="t-gear-g3" style={{ transformOrigin: '234px 60px' }}>
-        <path d={getGearPath(234, 60, 35, 28, 12, 8)} fill="currentColor" fillRule="evenodd" transform="rotate(10, 234, 60)" />
+      <g className="t-gear-g3" style={{ transformOrigin: "234px 60px" }}>
+        <path
+          d={getGearPath(234, 60, 35, 28, 12, 8)}
+          fill="currentColor"
+          fillRule="evenodd"
+          transform="rotate(10, 234, 60)"
+        />
       </g>
     </svg>
-  )
+  );
 }
 
 // Embedded Speedometer/Mechanical Timer Component
@@ -120,103 +162,111 @@ function HeroTimer({
   position,
   setPosition,
   heroContentRef,
-  heroContainerRef
+  heroContainerRef,
 }) {
-  const [dbPhases, setDbPhases] = useState([])
-  const [regTimer, setRegTimer] = useState(null)
+  const [dbPhases, setDbPhases] = useState([]);
+  const [regTimer, setRegTimer] = useState(null);
   const [localTimeLeft, setLocalTimeLeft] = useState({
     days: 0,
     hours: 0,
     minutes: 0,
     seconds: 0,
-    label: 'Registration',
-    status: 'upcoming',
+    label: "Registration",
+    status: "upcoming",
     scheduled_start_at: null,
-    scheduled_end_at: null
-  })
+    scheduled_end_at: null,
+  });
 
-  const timeLeft = propTimeLeft || localTimeLeft
-  const [isDragging, setIsDragging] = useState(false)
-  const dragRef = useRef(null)
-  const startDragPos = useRef({ x: 0, y: 0 })
+  const timeLeft = propTimeLeft || localTimeLeft;
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef(null);
+  const startDragPos = useRef({ x: 0, y: 0 });
 
-  const [mobilePopupOpen, setMobilePopupOpen] = useState(false)
+  const [mobilePopupOpen, setMobilePopupOpen] = useState(false);
 
   // Reset mobile popup if navigating away from Home
   useEffect(() => {
     if (!showTimer) {
-      setMobilePopupOpen(false)
+      setMobilePopupOpen(false);
     }
-  }, [showTimer])
+  }, [showTimer]);
 
   const fetchTimerData = async () => {
     try {
       const { data: regData, error: regError } = await supabase
-        .from('registration_timer')
-        .select('*')
-        .maybeSingle()
+        .from("registration_timer")
+        .select("*")
+        .maybeSingle();
 
       const { data: phasesData, error: phasesError } = await supabase
-        .from('phases')
-        .select('*')
-        .order('phase_number', { ascending: true })
+        .from("phases")
+        .select("*")
+        .order("phase_number", { ascending: true });
 
-      if (!regError && regData) setRegTimer(regData)
-      if (!phasesError && phasesData) setDbPhases(phasesData)
+      if (!regError && regData) setRegTimer(regData);
+      if (!phasesError && phasesData) setDbPhases(phasesData);
     } catch (err) {
-      console.error('Error fetching hero timer config:', err)
+      console.error("Error fetching hero timer config:", err);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchTimerData()
+    fetchTimerData();
 
     const regChannel = supabase
-      .channel('hero-timer-registration')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'registration_timer' }, () => {
-        fetchTimerData()
-      })
-      .subscribe()
+      .channel("hero-timer-registration")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "registration_timer" },
+        () => {
+          fetchTimerData();
+        },
+      )
+      .subscribe();
 
     const phasesChannel = supabase
-      .channel('hero-timer-phases')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'phases' }, () => {
-        fetchTimerData()
-      })
-      .subscribe()
+      .channel("hero-timer-phases")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "phases" },
+        () => {
+          fetchTimerData();
+        },
+      )
+      .subscribe();
 
     return () => {
-      supabase.removeChannel(regChannel)
-      supabase.removeChannel(phasesChannel)
-    }
-  }, [])
+      supabase.removeChannel(regChannel);
+      supabase.removeChannel(phasesChannel);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      const config = getEventState(regTimer, dbPhases, Date.now())
-      if (!config) return
+      const config = getEventState(regTimer, dbPhases, Date.now());
+      if (!config) return;
 
-      let diff = 0
-      let needsRefresh = false
+      let diff = 0;
+      let needsRefresh = false;
 
       if (config.isPaused) {
         if (config.remainingSeconds) {
-          diff = Number(config.remainingSeconds) * 1000
+          diff = Number(config.remainingSeconds) * 1000;
         } else if (config.targetTimeMs) {
-          diff = Math.max(0, config.targetTimeMs - Date.now())
+          diff = Math.max(0, config.targetTimeMs - Date.now());
         }
       } else if (config.targetTimeMs) {
-        diff = config.targetTimeMs - Date.now()
+        diff = config.targetTimeMs - Date.now();
         if (diff <= 0) {
-          diff = 0
-          needsRefresh = true
+          diff = 0;
+          needsRefresh = true;
         }
       }
 
-      const seconds = Math.max(0, Math.floor((diff / 1000) % 60))
-      const minutes = Math.max(0, Math.floor((diff / 1000 / 60) % 60))
-      const hours = Math.max(0, Math.floor((diff / (1000 * 60 * 60)) % 24))
-      const days = Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)))
+      const seconds = Math.max(0, Math.floor((diff / 1000) % 60));
+      const minutes = Math.max(0, Math.floor((diff / 1000 / 60) % 60));
+      const hours = Math.max(0, Math.floor((diff / (1000 * 60 * 60)) % 24));
+      const days = Math.max(0, Math.floor(diff / (1000 * 60 * 60 * 24)));
 
       setLocalTimeLeft({
         days,
@@ -231,177 +281,184 @@ function HeroTimer({
         status: config.statusKey,
         isRegistrationOpen: config.isRegistrationOpen,
         scheduled_start_at: config.scheduledStartAt,
-        scheduled_end_at: config.scheduledEndAt
-      })
+        scheduled_end_at: config.scheduledEndAt,
+      });
 
       if (needsRefresh) {
-        fetchTimerData()
+        fetchTimerData();
       }
-    }, 1000)
+    }, 1000);
 
-    return () => clearInterval(timer)
-  }, [dbPhases, regTimer])
+    return () => clearInterval(timer);
+  }, [dbPhases, regTimer]);
 
   // Calculate safe initial placement based on screensize & overlap checking
   const calculateSafePosition = (timerWidth, timerHeight) => {
-    if (!heroContainerRef.current) return { x: 0, y: 96 }
+    if (!heroContainerRef.current) return { x: 0, y: 96 };
 
-    const containerRect = heroContainerRef.current.getBoundingClientRect()
-    const w = containerRect.width
-    const h = containerRect.height
-    const navbarHeight = 80
-    const margin = 12
+    const containerRect = heroContainerRef.current.getBoundingClientRect();
+    const w = containerRect.width;
+    const h = containerRect.height;
+    const navbarHeight = 80;
+    const margin = 12;
 
     // Default position: lower-left quadrant
     // left: approximately 4% of Hero width, top: approximately 58% of Hero height
-    const initX = Math.max(margin, w * 0.04)
-    const initY = Math.max(navbarHeight + 8, h * 0.58)
+    const initX = Math.max(margin, w * 0.04);
+    const initY = Math.max(navbarHeight + 8, h * 0.58);
 
     // On mobile, check if this overlaps with the centered hero content
     if (w < 768 && heroContentRef && heroContentRef.current) {
-      const heroRect = heroContentRef.current.getBoundingClientRect()
+      const heroRect = heroContentRef.current.getBoundingClientRect();
 
       const relHeroRect = {
         left: heroRect.left - containerRect.left,
         right: heroRect.right - containerRect.left,
         top: heroRect.top - containerRect.top,
-        bottom: heroRect.bottom - containerRect.top
-      }
+        bottom: heroRect.bottom - containerRect.top,
+      };
 
       // Predefined candidate positions (relative to container)
       const candidates = [
         { x: w - timerWidth - margin, y: navbarHeight + 8 }, // top-right
-        { x: margin, y: h - timerHeight - margin },          // bottom-left
+        { x: margin, y: h - timerHeight - margin }, // bottom-left
         { x: w - timerWidth - margin, y: h - timerHeight - margin }, // bottom-right
-        { x: margin, y: navbarHeight + 8 }                   // top-left
-      ]
+        { x: margin, y: navbarHeight + 8 }, // top-left
+      ];
 
-      const safeCandidates = candidates.filter(c => {
+      const safeCandidates = candidates.filter((c) => {
         const timerRect = {
           left: c.x,
           right: c.x + timerWidth,
           top: c.y,
-          bottom: c.y + timerHeight
-        }
+          bottom: c.y + timerHeight,
+        };
         // Collision check
         const overlap = !(
           timerRect.right < relHeroRect.left ||
           timerRect.left > relHeroRect.right ||
           timerRect.bottom < relHeroRect.top ||
           timerRect.top > relHeroRect.bottom
-        )
-        return !overlap
-      })
+        );
+        return !overlap;
+      });
 
       if (safeCandidates.length > 0) {
-        return { x: safeCandidates[0].x, y: safeCandidates[0].y }
+        return { x: safeCandidates[0].x, y: safeCandidates[0].y };
       }
     }
 
-    return { x: initX, y: initY }
-  }
+    return { x: initX, y: initY };
+  };
 
   // Set initial safe position on mount
   useEffect(() => {
     if (isOpen && !position && dragRef.current) {
-      const rect = dragRef.current.getBoundingClientRect()
-      const safePos = calculateSafePosition(rect.width, rect.height)
-      setPosition(safePos)
+      const rect = dragRef.current.getBoundingClientRect();
+      const safePos = calculateSafePosition(rect.width, rect.height);
+      setPosition(safePos);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, position])
+  }, [isOpen, position]);
 
   // Dragging interaction events
   const handlePointerDown = (e) => {
-    if (e.target.closest('.close-btn-class')) return
+    if (e.target.closest(".close-btn-class")) return;
 
     if (dragRef.current && heroContainerRef.current) {
-      dragRef.current.setPointerCapture(e.pointerId)
-      setIsDragging(true)
+      dragRef.current.setPointerCapture(e.pointerId);
+      setIsDragging(true);
 
-      const cardRect = dragRef.current.getBoundingClientRect()
+      const cardRect = dragRef.current.getBoundingClientRect();
       startDragPos.current = {
         x: e.clientX - cardRect.left,
-        y: e.clientY - cardRect.top
-      }
+        y: e.clientY - cardRect.top,
+      };
     }
-  }
+  };
 
   const handlePointerMove = (e) => {
-    if (!isDragging || !dragRef.current || !heroContainerRef.current) return
+    if (!isDragging || !dragRef.current || !heroContainerRef.current) return;
 
-    const containerRect = heroContainerRef.current.getBoundingClientRect()
-    const cardRect = dragRef.current.getBoundingClientRect()
+    const containerRect = heroContainerRef.current.getBoundingClientRect();
+    const cardRect = dragRef.current.getBoundingClientRect();
 
-    let newX = (e.clientX - containerRect.left) - startDragPos.current.x
-    let newY = (e.clientY - containerRect.top) - startDragPos.current.y
+    let newX = e.clientX - containerRect.left - startDragPos.current.x;
+    let newY = e.clientY - containerRect.top - startDragPos.current.y;
 
-    const margin = 12
-    const navbarHeight = 80
+    const margin = 12;
+    const navbarHeight = 80;
 
-    const maxX = containerRect.width - cardRect.width - margin
-    const maxY = containerRect.height - cardRect.height - margin
+    const maxX = containerRect.width - cardRect.width - margin;
+    const maxY = containerRect.height - cardRect.height - margin;
 
-    newX = Math.max(margin, Math.min(newX, maxX))
-    newY = Math.max(navbarHeight + 8, Math.min(newY, maxY))
+    newX = Math.max(margin, Math.min(newX, maxX));
+    newY = Math.max(navbarHeight + 8, Math.min(newY, maxY));
 
-    setPosition({ x: newX, y: newY })
-  }
+    setPosition({ x: newX, y: newY });
+  };
 
   const handlePointerUp = (e) => {
     if (isDragging) {
-      setIsDragging(false)
+      setIsDragging(false);
       if (dragRef.current) {
-        dragRef.current.releasePointerCapture(e.pointerId)
+        dragRef.current.releasePointerCapture(e.pointerId);
       }
     }
-  }
+  };
 
   // Handle window resizing and layout changes
   useEffect(() => {
     const handleResize = () => {
       if (position && dragRef.current && heroContainerRef.current) {
-        const containerRect = heroContainerRef.current.getBoundingClientRect()
-        const cardRect = dragRef.current.getBoundingClientRect()
-        const margin = 12
-        const navbarHeight = 80
+        const containerRect = heroContainerRef.current.getBoundingClientRect();
+        const cardRect = dragRef.current.getBoundingClientRect();
+        const margin = 12;
+        const navbarHeight = 80;
 
-        const maxX = containerRect.width - cardRect.width - margin
-        const maxY = containerRect.height - cardRect.height - margin
+        const maxX = containerRect.width - cardRect.width - margin;
+        const maxY = containerRect.height - cardRect.height - margin;
 
-        const clampedX = Math.max(margin, Math.min(position.x, maxX))
-        const clampedY = Math.max(navbarHeight + 8, Math.min(position.y, maxY))
+        const clampedX = Math.max(margin, Math.min(position.x, maxX));
+        const clampedY = Math.max(navbarHeight + 8, Math.min(position.y, maxY));
 
         if (clampedX !== position.x || clampedY !== position.y) {
-          setPosition({ x: clampedX, y: clampedY })
+          setPosition({ x: clampedX, y: clampedY });
         }
       }
-    }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [position, setPosition, heroContainerRef])
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [position, setPosition, heroContainerRef]);
 
-  const days = timeLeft.days || 0
-  const hours = timeLeft.hours || 0
-  const minutes = timeLeft.minutes || 0
-  const seconds = timeLeft.seconds || 0
+  const days = timeLeft.days || 0;
+  const hours = timeLeft.hours || 0;
+  const minutes = timeLeft.minutes || 0;
+  const seconds = timeLeft.seconds || 0;
 
-  const daysStr = String(days).padStart(2, '0')
-  const hoursStr = String(hours).padStart(2, '0')
-  const minutesStr = String(minutes).padStart(2, '0')
-  const secondsStr = String(seconds).padStart(2, '0')
+  const daysStr = String(days).padStart(2, "0");
+  const hoursStr = String(hours).padStart(2, "0");
+  const minutesStr = String(minutes).padStart(2, "0");
+  const secondsStr = String(seconds).padStart(2, "0");
 
-  const statusLabel = getStatusLabel(timeLeft.status)
-  const statusColor = getStatusColor(timeLeft.status)
-  const phaseLabel = String(timeLeft.timelineTitle || timeLeft.phaseName || (timeLeft.phaseNumber ? `PHASE ${timeLeft.phaseNumber}` : timeLeft.label) || 'REGISTRATION').toUpperCase()
+  const statusLabel = getStatusLabel(timeLeft.status);
+  const statusColor = getStatusColor(timeLeft.status);
+  const phaseLabel = String(
+    timeLeft.timelineTitle ||
+      timeLeft.phaseName ||
+      (timeLeft.phaseNumber
+        ? `PHASE ${timeLeft.phaseNumber}`
+        : timeLeft.label) ||
+      "REGISTRATION",
+  ).toUpperCase();
 
-  const startFormatted = formatDateTime(timeLeft.scheduled_start_at)
-  const endFormatted = formatDateTime(timeLeft.scheduled_end_at)
+  const startFormatted = formatDateTime(timeLeft.scheduled_start_at);
+  const endFormatted = formatDateTime(timeLeft.scheduled_end_at);
 
-  const ariaLabel = `${phaseLabel} phase. ${days} days, ${hours} hours, ${minutes} minutes, ${seconds} seconds remaining. Starts ${startFormatted} and ends ${endFormatted}. Status: ${statusLabel}.`
+  const ariaLabel = `${phaseLabel} phase. ${days} days, ${hours} hours, ${minutes} minutes, ${seconds} seconds remaining. Starts ${startFormatted} and ends ${endFormatted}. Status: ${statusLabel}.`;
 
   if (!showTimer) {
-    return null
+    return null;
   }
 
   return (
@@ -414,16 +471,16 @@ function HeroTimer({
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           style={{
-            position: 'absolute',
-            left: position ? `${position.x}px` : '4%',
-            top: position ? `${position.y}px` : '58%',
-            right: 'auto',
-            touchAction: 'none',
+            position: "absolute",
+            left: position ? `${position.x}px` : "4%",
+            top: position ? `${position.y}px` : "58%",
+            right: "auto",
+            touchAction: "none",
             zIndex: 30,
-            width: 'min(calc(100vw - 24px), 390px)'
+            width: "min(calc(100vw - 24px), 390px)",
           }}
           className={`hidden md:block select-none cursor-grab active:cursor-grabbing max-w-full md:-rotate-3 md:transform ${
-            isDragging ? 'cursor-grabbing' : ''
+            isDragging ? "cursor-grabbing" : ""
           }`}
         >
           <div
@@ -431,16 +488,17 @@ function HeroTimer({
             aria-label={ariaLabel}
             title={ariaLabel}
             style={{
-              boxShadow: '0 0 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.15)',
-              border: '1px solid rgba(255, 255, 255, 0.08)'
+              boxShadow:
+                "0 0 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.15)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
             }}
           >
             {/* Close Button */}
             <button
               type="button"
               onClick={(e) => {
-                e.stopPropagation()
-                onClose?.()
+                e.stopPropagation();
+                onClose?.();
               }}
               aria-label="Close timer"
               title="Minimize timer"
@@ -454,7 +512,9 @@ function HeroTimer({
               <span className="text-[10px] sm:text-xs font-black tracking-wider text-accent uppercase min-w-0 shrink">
                 {phaseLabel}
               </span>
-              <span className={`text-[8px] sm:text-[10px] font-black tracking-widest uppercase ${statusColor} shrink-0 px-2 py-0.5 bg-white/5 rounded border border-white/5`}>
+              <span
+                className={`text-[8px] sm:text-[10px] font-black tracking-widest uppercase ${statusColor} shrink-0 px-2 py-0.5 bg-white/5 rounded border border-white/5`}
+              >
                 {statusLabel}
               </span>
             </div>
@@ -465,13 +525,27 @@ function HeroTimer({
 
               {/* Digit Row */}
               <div className="relative grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-center justify-items-center w-full max-w-[280px] font-mono leading-none select-none text-amber-400 drop-shadow-[0_0_6px_rgba(245,158,11,0.3)]">
-                <span className="text-2xl sm:text-3xl font-black">{daysStr}</span>
-                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">:</span>
-                <span className="text-2xl sm:text-3xl font-black">{hoursStr}</span>
-                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">:</span>
-                <span className="text-2xl sm:text-3xl font-black">{minutesStr}</span>
-                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">:</span>
-                <span className="text-2xl sm:text-3xl font-black">{secondsStr}</span>
+                <span className="text-2xl sm:text-3xl font-black">
+                  {daysStr}
+                </span>
+                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">
+                  :
+                </span>
+                <span className="text-2xl sm:text-3xl font-black">
+                  {hoursStr}
+                </span>
+                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">
+                  :
+                </span>
+                <span className="text-2xl sm:text-3xl font-black">
+                  {minutesStr}
+                </span>
+                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">
+                  :
+                </span>
+                <span className="text-2xl sm:text-3xl font-black">
+                  {secondsStr}
+                </span>
               </div>
 
               {/* Label Row */}
@@ -489,12 +563,20 @@ function HeroTimer({
             {/* Footer Details */}
             <div className="mt-4 pt-3.5 border-t border-white/10 flex flex-col gap-2 text-[10px] text-slate-350 font-semibold w-full">
               <div className="grid grid-cols-[55px_1fr] items-center">
-                <span className="text-slate-500 uppercase font-black tracking-wider">START</span>
-                <span className="font-mono text-slate-200 text-right">{startFormatted || 'N/A'}</span>
+                <span className="text-slate-500 uppercase font-black tracking-wider">
+                  START
+                </span>
+                <span className="font-mono text-slate-200 text-right">
+                  {startFormatted || "N/A"}
+                </span>
               </div>
               <div className="grid grid-cols-[55px_1fr] items-center">
-                <span className="text-slate-500 uppercase font-black tracking-wider">END</span>
-                <span className="font-mono text-slate-200 text-right">{endFormatted || 'N/A'}</span>
+                <span className="text-slate-500 uppercase font-black tracking-wider">
+                  END
+                </span>
+                <span className="font-mono text-slate-200 text-right">
+                  {endFormatted || "N/A"}
+                </span>
               </div>
             </div>
           </div>
@@ -537,8 +619,9 @@ function HeroTimer({
             className="relative w-full max-w-[360px] flex flex-col bg-slate-900/95 backdrop-blur-md rounded-3xl p-5 border border-white/10 text-white font-sans shadow-2xl select-none"
             onClick={(e) => e.stopPropagation()}
             style={{
-              boxShadow: '0 0 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.15)',
-              border: '1px solid rgba(255, 255, 255, 0.08)'
+              boxShadow:
+                "0 0 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(245, 158, 11, 0.15)",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
             }}
           >
             {/* Close Button */}
@@ -557,7 +640,9 @@ function HeroTimer({
               <span className="text-[11px] font-black tracking-wider text-accent uppercase min-w-0 shrink">
                 {phaseLabel}
               </span>
-              <span className={`text-[9px] font-black tracking-widest uppercase ${statusColor} shrink-0 px-2 py-0.5 bg-white/5 rounded border border-white/5`}>
+              <span
+                className={`text-[9px] font-black tracking-widest uppercase ${statusColor} shrink-0 px-2 py-0.5 bg-white/5 rounded border border-white/5`}
+              >
                 {statusLabel}
               </span>
             </div>
@@ -568,13 +653,27 @@ function HeroTimer({
 
               {/* Digit Row */}
               <div className="relative grid grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] items-center justify-items-center w-full max-w-[280px] font-mono leading-none select-none text-amber-400 drop-shadow-[0_0_6px_rgba(245,158,11,0.3)]">
-                <span className="text-2xl sm:text-3xl font-black">{daysStr}</span>
-                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">:</span>
-                <span className="text-2xl sm:text-3xl font-black">{hoursStr}</span>
-                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">:</span>
-                <span className="text-2xl sm:text-3xl font-black">{minutesStr}</span>
-                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">:</span>
-                <span className="text-2xl sm:text-3xl font-black">{secondsStr}</span>
+                <span className="text-2xl sm:text-3xl font-black">
+                  {daysStr}
+                </span>
+                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">
+                  :
+                </span>
+                <span className="text-2xl sm:text-3xl font-black">
+                  {hoursStr}
+                </span>
+                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">
+                  :
+                </span>
+                <span className="text-2xl sm:text-3xl font-black">
+                  {minutesStr}
+                </span>
+                <span className="text-amber-500/60 text-lg sm:text-xl font-bold px-1 animate-pulse">
+                  :
+                </span>
+                <span className="text-2xl sm:text-3xl font-black">
+                  {secondsStr}
+                </span>
               </div>
 
               {/* Label Row */}
@@ -592,19 +691,27 @@ function HeroTimer({
             {/* Footer Details */}
             <div className="mt-3 pt-3 border-t border-white/10 flex flex-col gap-1.5 text-[10px] text-slate-350 font-semibold w-full">
               <div className="grid grid-cols-[55px_1fr] items-center">
-                <span className="text-slate-500 uppercase font-black tracking-wider">START</span>
-                <span className="font-mono text-slate-200 text-right">{startFormatted || 'N/A'}</span>
+                <span className="text-slate-500 uppercase font-black tracking-wider">
+                  START
+                </span>
+                <span className="font-mono text-slate-200 text-right">
+                  {startFormatted || "N/A"}
+                </span>
               </div>
               <div className="grid grid-cols-[55px_1fr] items-center">
-                <span className="text-slate-500 uppercase font-black tracking-wider">END</span>
-                <span className="font-mono text-slate-200 text-right">{endFormatted || 'N/A'}</span>
+                <span className="text-slate-500 uppercase font-black tracking-wider">
+                  END
+                </span>
+                <span className="font-mono text-slate-200 text-right">
+                  {endFormatted || "N/A"}
+                </span>
               </div>
             </div>
           </div>
         </div>
       )}
     </>
-  )
+  );
 }
 
 export default function Hero({
@@ -614,18 +721,18 @@ export default function Hero({
   onMySubmissionsClick,
   showTimer = true,
   timerPanelOpen = true,
-  onTimerPanelToggle
+  onTimerPanelToggle,
 }) {
-  const [timerPosition, setTimerPosition] = useState(null)
-  const heroContentRef = useRef(null)
-  const heroContainerRef = useRef(null)
+  const [timerPosition, setTimerPosition] = useState(null);
+  const heroContentRef = useRef(null);
+  const heroContainerRef = useRef(null);
 
   const handleRegister = (e) => {
     if (onRegisterClick) {
-      e.preventDefault()
-      onRegisterClick()
+      e.preventDefault();
+      onRegisterClick();
     }
-  }
+  };
 
   return (
     <section
@@ -643,7 +750,7 @@ export default function Hero({
         preload="auto"
         className="absolute inset-0 h-full w-full object-cover object-center pointer-events-none z-0"
       >
-        <source src="/assets/hero-background2.mp4" type="video/mp4" />
+        <source src="/assets/hero-background.mp4" type="video/mp4" />
       </video>
 
       {/* Dark Blue Overlay */}
